@@ -26,7 +26,12 @@ from story_engine_v2.data_models import (
     ConsistencyAnchor,
     EventTraceabilityEntry,
 )
-from story_engine_v2.pipeline_runner import _clean_generated_scene_text, _extract_scenes, _review_assembled_script
+from story_engine_v2.pipeline_runner import (
+    _clean_generated_scene_text,
+    _ensure_consequence_ending,
+    _extract_scenes,
+    _review_assembled_script,
+)
 from story_engine_v2.prompt_bridge import PromptExecutionBridge
 
 
@@ -365,6 +370,19 @@ class TestReviewAssembledScript:
         )
         ok, failures = _review_assembled_script(text, bridge, writing_prompt)
         assert "no_meta_awareness_phrases" in failures
+
+
+class TestConsequenceEndingEnhancer:
+    def test_appends_consequence_line_when_missing(self):
+        text = "Maya closed the folder and stared at the rain on the archive window."
+        updated = _ensure_consequence_ending(text)
+        assert updated != text
+        assert "After that decision" in updated
+
+    def test_keeps_text_when_consequence_marker_exists(self):
+        text = "Maya locked the office after she burned the copy, and after that she waited in silence."
+        updated = _ensure_consequence_ending(text)
+        assert updated == text
 
 
 # ── PalaceManager (offline) tests ─────────────────────────────────────────────

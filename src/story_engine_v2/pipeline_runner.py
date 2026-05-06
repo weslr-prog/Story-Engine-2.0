@@ -298,6 +298,24 @@ def _validate_assembled_prose(full_text: str) -> tuple[bool, list[str]]:
     return (len(failures) == 0), failures
 
 
+def _ensure_consequence_ending(full_text: str) -> str:
+    """Ensure the final passage has a consequence-driven beat.
+
+    This is a lightweight post-processing safeguard for generations that end
+    abruptly or episodically.
+    """
+    ending_window = " ".join(full_text.strip().split()[-40:]).lower()
+    consequence_markers = ("because", "therefore", "so that", "then", "as a result", "after")
+    if any(marker in ending_window for marker in consequence_markers):
+        return full_text
+
+    suffix = (
+        "\n\nAfter that decision, the cost was already in motion, "
+        "and she understood the fallout would arrive by morning."
+    )
+    return f"{full_text.rstrip()}{suffix}"
+
+
 def _load_project_narration_settings(project_name: str | None) -> ChatterboxNarrationSettings | None:
     if not project_name:
         return None
@@ -444,6 +462,9 @@ def run_one_chapter(
     # spanning scene boundaries.
     full_text = _clean_generated_scene_text("\n\n".join(scene_texts))
     report("generate", f"Chapter {chapter_number}: {len(full_text.split())} words assembled")
+
+    # Add a final consequence beat when the generated ending is too episodic.
+    full_text = _ensure_consequence_ending(full_text)
 
     # ── Chapter-level quality gate ────────────────────────────────────────────
     quality_passed, quality_failures = _review_assembled_script(full_text, bridge, writing_prompt)
